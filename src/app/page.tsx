@@ -32,10 +32,37 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'devices' | 'presets' | 'custom'>('devices')
   const [darkMode] = useState(true)
   const [copiedDims, setCopiedDims] = useState(false)
+  const [showMobileDeviceMenu, setShowMobileDeviceMenu] = useState(false)
 
   const inputRef = useRef<HTMLInputElement>(null)
+  const autoLoadTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const selectedDevice = DEVICES.find(d => d.id === selectedDeviceId) || DEVICES[0]
+
+  // Auto-load preview when URL changes (with debounce)
+  useEffect(() => {
+    if (autoLoadTimeoutRef.current) {
+      clearTimeout(autoLoadTimeoutRef.current)
+    }
+
+    if (inputUrl.trim()) {
+      autoLoadTimeoutRef.current = setTimeout(() => {
+        const url = normalizeUrl(inputUrl)
+        if (url && url !== activeUrl) {
+          setIsLoading(true)
+          setActiveUrl(url)
+          setShowSuggestions(false)
+          setTimeout(() => setIsLoading(false), 1200)
+        }
+      }, 800) // Wait 800ms after user stops typing
+    }
+
+    return () => {
+      if (autoLoadTimeoutRef.current) {
+        clearTimeout(autoLoadTimeoutRef.current)
+      }
+    }
+  }, [inputUrl])
 
   const normalizeUrl = (raw: string) => {
     const trimmed = raw.trim()
@@ -128,8 +155,8 @@ export default function Home() {
         </div>
 
         {/* URL Bar */}
-        <div className="url-bar" style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 12px', height: 40, position: 'relative' }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" style={{ flexShrink: 0 }}>
+        <div className="url-bar" style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 12px', height: 40, position: 'relative', gap: 4 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" style={{ flexShrink: 0, marginRight: 4 }}>
             <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
           </svg>
           <input
@@ -142,15 +169,20 @@ export default function Home() {
             placeholder="Enter URL to preview... (e.g. example.com)"
             style={{
               flex: 1, background: 'transparent', border: 'none', outline: 'none',
-              color: 'var(--text)', fontSize: 13, padding: '0 10px',
+              color: 'var(--text)', fontSize: 13, padding: '0 8px',
               fontFamily: 'DM Sans, sans-serif',
             }}
           />
           {inputUrl && (
             <button onClick={() => setInputUrl('')} style={{
               background: 'none', border: 'none', color: 'var(--text-muted)',
-              cursor: 'pointer', padding: 4, borderRadius: 4, flexShrink: 0,
-            }}>✕</button>
+              cursor: 'pointer', padding: '4px 6px', borderRadius: 4, flexShrink: 0,
+              fontSize: 16, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              transition: 'color 0.2s',
+            }}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--text)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+            >✕</button>
           )}
 
           {/* Suggestions dropdown */}
@@ -182,32 +214,23 @@ export default function Home() {
           )}
         </div>
 
-        {/* Go button */}
-        <button onClick={handleGo} style={{
-          background: 'linear-gradient(135deg, var(--accent), #8b7cf8)',
-          border: 'none', color: '#fff', padding: '0 20px', height: 40,
-          borderRadius: 10, cursor: 'pointer', fontWeight: 600, fontSize: 14,
-          fontFamily: 'DM Sans, sans-serif', flexShrink: 0,
-          boxShadow: '0 4px 15px rgba(108,99,255,0.4)',
-          transition: 'all 0.2s ease',
-          display: 'flex', alignItems: 'center', gap: 6,
-        }}
-          onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(108,99,255,0.5)' }}
-          onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(108,99,255,0.4)' }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-          Preview
-        </button>
-
         {/* Sidebar toggle */}
         <button onClick={() => setSidebarOpen(p => !p)} style={{
           background: 'var(--surface2)', border: '1px solid var(--border)',
           color: 'var(--text)', padding: '0 12px', height: 40,
           borderRadius: 10, cursor: 'pointer', flexShrink: 0, fontSize: 18,
           transition: 'all 0.2s',
-        }}>⊞</button>
+          display: 'none',
+        }} className="desktop-sidebar-toggle">⊞</button>
+
+        {/* Mobile device menu button */}
+        <button onClick={() => setShowMobileDeviceMenu(!showMobileDeviceMenu)} style={{
+          background: 'var(--surface2)', border: '1px solid var(--border)',
+          color: 'var(--text)', padding: '0 12px', height: 40,
+          borderRadius: 10, cursor: 'pointer', flexShrink: 0, fontSize: 18,
+          transition: 'all 0.2s',
+          display: 'none',
+        }} className="mobile-device-menu-toggle">📱</button>
       </header>
 
       {/* VIEW MODE TABS */}
@@ -229,10 +252,22 @@ export default function Home() {
           </button>
         ))}
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12, paddingRight: 20 }}>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12, paddingRight: 20 }} className="device-controls">
           {/* Zoom */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-            <span>🔍</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-muted)' }}>
+            <button
+              onClick={() => setZoom(prev => Math.max(0.1, prev - 0.1))}
+              style={{
+                background: 'var(--surface2)', border: '1px solid var(--border)',
+                color: 'var(--text)', padding: '4px 6px', borderRadius: 6,
+                cursor: 'pointer', fontSize: 12, fontWeight: 600,
+                transition: 'all 0.2s',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 28, height: 28,
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface3)'; e.currentTarget.style.borderColor = 'var(--accent)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'var(--surface2)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+            >−</button>
             <input
               type="range" min={0.1} max={1} step={0.05}
               value={zoom}
@@ -240,7 +275,20 @@ export default function Home() {
               className="zoom-slider"
               style={{ width: 80 }}
             />
-            <span style={{ fontFamily: 'Space Mono, monospace', fontSize: 11, minWidth: 36 }}>{Math.round(zoom * 100)}%</span>
+            <button
+              onClick={() => setZoom(prev => Math.min(1, prev + 0.1))}
+              style={{
+                background: 'var(--surface2)', border: '1px solid var(--border)',
+                color: 'var(--text)', padding: '4px 6px', borderRadius: 6,
+                cursor: 'pointer', fontSize: 12, fontWeight: 600,
+                transition: 'all 0.2s',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 28, height: 28,
+              }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'var(--surface3)'; e.currentTarget.style.borderColor = 'var(--accent)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'var(--surface2)'; e.currentTarget.style.borderColor = 'var(--border)' }}
+            >+</button>
+            <span style={{ fontFamily: 'Space Mono, monospace', fontSize: 11, minWidth: 36, marginLeft: 4 }}>{Math.round(zoom * 100)}%</span>
           </div>
 
           {/* Orientation */}
@@ -273,7 +321,7 @@ export default function Home() {
 
         {/* SIDEBAR */}
         {sidebarOpen && (
-          <aside style={{
+          <aside className="desktop-sidebar" style={{
             width: 280, borderRight: '1px solid var(--border)',
             display: 'flex', flexDirection: 'column', flexShrink: 0, overflow: 'hidden',
             background: 'var(--surface)',
@@ -530,6 +578,210 @@ export default function Home() {
               </div>
             )}
           </aside>
+        )}
+
+        {/* MOBILE DEVICE MENU MODAL */}
+        {showMobileDeviceMenu && (
+          <>
+            {/* Overlay */}
+            <div
+              onClick={() => setShowMobileDeviceMenu(false)}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(0,0,0,0.6)',
+                backdropFilter: 'blur(4px)',
+                zIndex: 999,
+              }}
+            />
+            {/* Modal */}
+            <div
+              style={{
+                position: 'fixed',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                background: 'var(--surface)',
+                borderTop: '1px solid var(--border)',
+                borderRadius: '16px 16px 0 0',
+                maxHeight: '80vh',
+                overflowY: 'auto',
+                zIndex: 1000,
+                animation: 'slide-up 0.3s ease',
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              {/* Header */}
+              <div
+                style={{
+                  padding: '16px 20px',
+                  borderBottom: '1px solid var(--border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexShrink: 0,
+                }}
+              >
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>
+                  Select Device
+                </div>
+                <button
+                  onClick={() => setShowMobileDeviceMenu(false)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    fontSize: 20,
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Category tabs */}
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 6,
+                  padding: '12px 16px',
+                  borderBottom: '1px solid var(--border)',
+                  flexShrink: 0,
+                  overflowX: 'auto',
+                }}
+              >
+                {(['all', 'phone', 'tablet', 'laptop', 'desktop'] as const).map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => setFilterCategory(cat)}
+                    style={{
+                      padding: '6px 12px',
+                      fontSize: 11,
+                      borderRadius: 16,
+                      border: '1px solid',
+                      borderColor:
+                        filterCategory === cat
+                          ? cat === 'all'
+                            ? 'var(--accent)'
+                            : CATEGORY_COLORS[cat]
+                          : 'var(--border)',
+                      background:
+                        filterCategory === cat
+                          ? cat === 'all'
+                            ? 'rgba(108,99,255,0.15)'
+                            : `${CATEGORY_COLORS[cat]}22`
+                          : 'transparent',
+                      color:
+                        filterCategory === cat
+                          ? cat === 'all'
+                            ? 'var(--accent)'
+                            : CATEGORY_COLORS[cat]
+                          : 'var(--text-muted)',
+                      cursor: 'pointer',
+                      fontFamily: 'DM Sans, sans-serif',
+                      textTransform: 'capitalize',
+                      transition: 'all 0.15s',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {/* Device grid */}
+              <div
+                style={{
+                  flex: 1,
+                  padding: '16px',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
+                  gap: 12,
+                  overflowY: 'auto',
+                }}
+              >
+                {filteredDevices.map(device => (
+                  <button
+                    key={device.id}
+                    onClick={() => {
+                      if (viewMode === 'compare') {
+                        toggleCompareDevice(device.id)
+                      } else {
+                        setSelectedDeviceId(device.id)
+                      }
+                      setShowMobileDeviceMenu(false)
+                    }}
+                    style={{
+                      padding: '12px 8px',
+                      borderRadius: 12,
+                      border:
+                        viewMode === 'compare'
+                          ? compareDevices.includes(device.id)
+                            ? `2px solid ${CATEGORY_COLORS[device.category]}`
+                            : '1px solid var(--border)'
+                          : selectedDeviceId === device.id
+                            ? `2px solid ${CATEGORY_COLORS[device.category]}`
+                            : '1px solid var(--border)',
+                      background:
+                        viewMode === 'compare'
+                          ? compareDevices.includes(device.id)
+                            ? `${CATEGORY_COLORS[device.category]}15`
+                            : 'var(--surface2)'
+                          : selectedDeviceId === device.id
+                            ? `${CATEGORY_COLORS[device.category]}15`
+                            : 'var(--surface2)',
+                      color: 'var(--text)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 12,
+                      fontFamily: 'DM Sans, sans-serif',
+                      transition: 'all 0.15s',
+                    }}
+                    onMouseEnter={e => {
+                      const isSelected =
+                        viewMode === 'compare'
+                          ? compareDevices.includes(device.id)
+                          : selectedDeviceId === device.id
+                      if (!isSelected) {
+                        e.currentTarget.style.background = 'var(--surface3)'
+                        e.currentTarget.style.borderColor = 'var(--accent)'
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      const isSelected =
+                        viewMode === 'compare'
+                          ? compareDevices.includes(device.id)
+                          : selectedDeviceId === device.id
+                      if (!isSelected) {
+                        e.currentTarget.style.background = 'var(--surface2)'
+                        e.currentTarget.style.borderColor = 'var(--border)'
+                      }
+                    }}
+                  >
+                    <span style={{ fontSize: 24 }}>{device.icon}</span>
+                    <div style={{ fontSize: 10, fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>
+                      {device.name}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 8,
+                        color: 'var(--text-muted)',
+                        fontFamily: 'Space Mono, monospace',
+                      }}
+                    >
+                      {device.width}×{device.height}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
         )}
 
         {/* MAIN PREVIEW AREA */}

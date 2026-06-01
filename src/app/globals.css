@@ -6,6 +6,7 @@
   --bg: #0a0a0f;
   --surface: #111118;
   --surface2: #1a1a24;
+  --surface3: #242430;
   --border: #2a2a3a;
   --accent: #6c63ff;
   --accent2: #ff6584;
@@ -29,10 +30,10 @@ html, body {
 }
 
 /* Custom scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--surface); }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; transition: background 0.2s; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); cursor: pointer; }
 
 /* Device frame glow animations */
 @keyframes pulse-glow {
@@ -228,11 +229,19 @@ html, body {
   border: 1px solid var(--border);
   border-radius: 12px;
   transition: all 0.2s ease;
+  overflow: hidden;
 }
 
 .url-bar:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+}
+
+.url-bar button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Device selector buttons */
@@ -364,3 +373,229 @@ html, body {
 }
 
 .copied-anim { animation: copied 0.2s ease; }
+
+/* Slide up animation for mobile modal */
+@keyframes slide-up {
+  from { 
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive Design */
+/* Desktop - show sidebar toggle and full sidebar */
+.desktop-sidebar {
+  display: flex !important;
+}
+
+.desktop-sidebar-toggle {
+  display: block !important;
+}
+
+.mobile-device-menu-toggle {
+  display: none !important;
+}
+
+/* Tablet and Mobile - hide sidebar, show mobile menu button */
+@media (max-width: 1024px) {
+  .desktop-sidebar {
+    display: none !important;
+  }
+  
+  .desktop-sidebar-toggle {
+    display: none !important;
+  }
+  
+  .mobile-device-menu-toggle {
+    display: block !important;
+  }
+  
+  /* Adjust main content padding on tablet */
+  main {
+    padding: 20px 16px !important;
+  }
+  
+  /* Adjust header on tablet */
+  header.glass {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  
+  /* Hide logo text on tablet */
+  header.glass > div:first-child span {
+    display: none;
+  }
+  
+  /* Tab bar adjustments for tablet */
+  .tab-bar {
+    padding-left: 12px;
+    padding-right: 12px;
+    gap: 0;
+  }
+  
+  .tab {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Mobile - further optimizations */
+@media (max-width: 640px) {
+  /* Reduce header height */
+  header.glass {
+    height: 48px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+  
+  /* Logo icon only */
+  header.glass > div:first-child {
+    gap: 0;
+  }
+  
+  header.glass > div:first-child > span {
+    display: none;
+  }
+  
+  /* Hide logo icon too on very small screens */
+  header.glass > div:first-child > div {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  
+  /* Smaller buttons in header */
+  header button {
+    padding: 0 6px;
+    height: 36px;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  
+  /* Smaller URL bar */
+  .url-bar {
+    padding: 0 6px;
+    height: 36px;
+    flex: 1;
+    min-width: 100px;
+    gap: 2px;
+  }
+  
+  .url-bar svg {
+    width: 14px;
+    height: 14px;
+    margin-right: 2px;
+  }
+  
+  .url-bar input {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  
+  .url-bar button {
+    padding: 4px 6px !important;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+  }
+  
+  /* Hide suggestion dropdown text on mobile */
+  .url-bar > div span:last-child {
+    display: none;
+  }
+  
+  /* Simplify tab bar - horizontal scroll */
+  .tab-bar {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 !important;
+    height: auto !important;
+    gap: 0 !important;
+  }
+  
+  .tab {
+    padding: 6px 8px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  
+  /* Hide label text in tab bar on mobile */
+  .tab span:nth-child(2) {
+    display: none;
+  }
+  
+  /* Show zoom controls on mobile but redesigned */
+  .device-controls {
+    display: flex !important;
+    margin-left: auto;
+    padding-right: 8px;
+    gap: 4px;
+  }
+  
+  .device-controls > div {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  
+  .device-controls > div > button {
+    width: 24px !important;
+    height: 24px !important;
+    padding: 2px !important;
+    font-size: 12px !important;
+    border-radius: 4px !important;
+  }
+  
+  .device-controls > div > input {
+    width: 50px !important;
+  }
+  
+  .device-controls > div > span {
+    font-size: 10px !important;
+    min-width: 32px !important;
+  }
+  
+  /* Hide device control buttons */
+  button.device-btn {
+    display: none !important;
+  }
+  
+  /* Main content minimal padding */
+  main {
+    padding: 12px 6px !important;
+  }
+  
+  /* Reduce footer text size */
+  footer {
+    font-size: 8px;
+    padding: 4px 6px;
+    gap: 6px;
+  }
+  
+  footer span {
+    display: none;
+  }
+  
+  footer span:first-child {
+    display: inline;
+  }
+  
+  footer span:last-child {
+    display: inline;
+    margin-left: auto;
+    font-size: 8px;
+  }
+  
+  /* Mobile modal - full width adjustments */
+  div[style*="position: fixed"][style*="bottom: 0"] {
+    max-height: 90vh;
+  }
+}
+
